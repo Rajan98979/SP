@@ -1,0 +1,13 @@
+# Environment files (never commit secrets or local overrides)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+
+# Dependencies & Build artifacts
+node_modules/
+frontend/dist/
+backend/.local-db/
+backend/uploads/
+*.log

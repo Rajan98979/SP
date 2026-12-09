@@ -13,15 +13,14 @@ async function connectDB(uri) {
     console.log(`[DB] Connected to MongoDB: ${conn.connection.host}/${conn.connection.name}`);
     return { connected: true, mode: 'mongodb', conn };
   } catch (err) {
-    const allowFallback =
-      process.env.NODE_ENV !== 'production' && !process.env.MONGODB_URI;
+    const requireMongo = String(process.env.REQUIRE_MONGODB || 'false').toLowerCase() === 'true';
 
-    if (!allowFallback) {
+    if (requireMongo) {
       throw err;
     }
 
     console.warn(
-      `[DB] MongoDB unavailable (${err.message}). Running in local persistent JSON store mode for development.`
+      `[DB] MongoDB unavailable (${err.message}). Running in resilient local-store fallback mode.`
     );
     return { connected: false, mode: 'local-store', error: err.message };
   }

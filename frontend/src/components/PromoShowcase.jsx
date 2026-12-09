@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Award, Download, Megaphone, Sparkles, Tag } from 'lucide-react';
-import { productApi, promotionApi } from '../services/api';
+import { productCmsApi, promotionCmsApi } from '../services/supabaseCmsService';
 import { trackAnalyticsEvent } from '../utils/whatsapp';
 
 export default function PromoShowcase({ promotions = [], productOfMonth = null, onOpenQuote }) {
@@ -48,7 +48,7 @@ export default function PromoShowcase({ promotions = [], productOfMonth = null, 
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   to={spotlight?.ctaLink || `/products/${pomProduct?.slug || ''}`}
-                  onClick={() => spotlight?._id && promotionApi.trackClick(spotlight._id)}
+                  onClick={() => spotlight?._id && promotionCmsApi.trackClick(spotlight._id)}
                   className="inline-flex items-center gap-2 rounded-md bg-amberforge-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-amberforge-600"
                 >
                   <span>{spotlight?.ctaText || 'Inspect Specifications'}</span>
@@ -83,7 +83,7 @@ export default function PromoShowcase({ promotions = [], productOfMonth = null, 
               </div>
               <Link
                 to={newArrival.ctaLink || '/products'}
-                onClick={() => promotionApi.trackClick(newArrival._id)}
+                onClick={() => promotionCmsApi.trackClick(newArrival._id)}
                 className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-navy-800 hover:text-amberforge-600"
               >
                 <span>{newArrival.ctaText || 'Explore New Series'}</span>
@@ -115,7 +115,7 @@ export default function PromoShowcase({ promotions = [], productOfMonth = null, 
               </div>
               <Link
                 to={promo.ctaLink || '/contact?tab=quote'}
-                onClick={() => promotionApi.trackClick(promo._id)}
+                onClick={() => promotionCmsApi.trackClick(promo._id)}
                 className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-navy-900 hover:text-amberforge-600"
               >
                 <span>{promo.ctaText || 'Claim Campaign Offer'}</span>
@@ -138,7 +138,7 @@ export default function PromoShowcase({ promotions = [], productOfMonth = null, 
               </p>
             </div>
             <a
-              href={productApi.catalogueUrl()}
+              href={productCmsApi.catalogueUrl()}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackAnalyticsEvent('download_brochure', { type: 'full_catalogue' })}

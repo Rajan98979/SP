@@ -20,7 +20,7 @@ import EnquiryForm from '../components/EnquiryForm';
 import { SkeletonCard } from '../components/LoadingSpinner';
 import { useSettings } from '../hooks/useSettings';
 import { useSEO } from '../hooks/useSEO';
-import { productApi, projectApi, testimonialApi } from '../services/api';
+import { productCmsApi, projectCmsApi, testimonialCmsApi } from '../services/supabaseCmsService';
 
 const INDUSTRIES_PREVIEW = [
   { name: 'Pharmaceutical', desc: 'Flush airtight cleanroom doors & airlock interlocks' },
@@ -64,10 +64,10 @@ export default function HomePage() {
     async function loadHome() {
       try {
         const [prodRes, pomRes, projRes, testRes] = await Promise.all([
-          productApi.list({ featured: 'true', limit: 6 }).catch(() => ({ data: [] })),
-          productApi.list({ productOfMonth: 'true', limit: 1 }).catch(() => ({ data: [] })),
-          projectApi.list().catch(() => ({ data: [] })),
-          testimonialApi.list().catch(() => ({ data: [] })),
+          productCmsApi.list({ featured: 'true', limit: 6 }).catch(() => ({ data: [] })),
+          productCmsApi.list({ productOfMonth: 'true', limit: 1 }).catch(() => ({ data: [] })),
+          projectCmsApi.list().catch(() => ({ data: [] })),
+          testimonialCmsApi.list().catch(() => ({ data: [] })),
         ]);
         if (!mounted) return;
         setFeaturedProducts(prodRes.data || []);
@@ -465,7 +465,7 @@ export default function HomePage() {
               Partnering With Industrial Operations Teams
             </h2>
             <p className="text-sm text-steel-600 leading-relaxed">
-              We publish only genuine, administrator-verified client testimonials alongside transparent placeholder examples where reviews are pending client sign-off.
+              We publish only genuine, verified client testimonials alongside clearly labelled sample formats where feedback is awaiting partner sign-off.
             </p>
             <TestimonialSlider testimonials={testimonials} />
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, ShieldCheck } from 'lucide-react';
-import { testimonialApi } from '../services/api';
+import { clientCmsApi, testimonialCmsApi } from '../services/supabaseCmsService';
 import { useSettings } from '../hooks/useSettings';
 import { useSEO } from '../hooks/useSEO';
 import TestimonialSlider from '../components/TestimonialSlider';
@@ -10,6 +10,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 export default function ClientsPage() {
   const { settings } = useSettings();
   const [testimonials, setTestimonials] = useState([]);
+  const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useSEO({
@@ -19,13 +20,23 @@ export default function ClientsPage() {
   });
 
   useEffect(() => {
-    testimonialApi
-      .list()
-      .then((res) => setTestimonials(res.data || []))
+    Promise.all([
+      testimonialCmsApi.list().catch(() => ({ data: [] })),
+      clientCmsApi.list().catch(() => ({ data: [] })),
+    ])
+      .then(([testRes, cliRes]) => {
+        setTestimonials(testRes.data || []);
+        setClients(cliRes.data || []);
+      })
       .finally(() => setLoading(false));
   }, []);
 
-  const verifiedClients = (settings.clientLogos || []).filter((c) => c.isVerified);
+  const legacyClients = (settings.clientLogos || []).filter((c) => c.isVerified);
+  const seenNames = new Set(clients.map((c) => c.name?.trim().toLowerCase()));
+  const verifiedClients = [
+    ...clients.filter((c) => c.isVerified),
+    ...legacyClients.filter((c) => !seenNames.has(c.name?.trim().toLowerCase())),
+  ];
   const verifiedTestimonials = testimonials.filter((t) => t.isVerified);
 
   return (
@@ -39,7 +50,7 @@ export default function ClientsPage() {
             Clients & Testimonials
           </h1>
           <p className="mt-3 max-w-2xl text-steel-200 text-base">
-            We strictly showcase only authentic, verified client logos and authorized customer feedback. Placeholder entries below indicate editable Admin CMS slots.
+            We strictly showcase only authentic, verified client logos and authorized customer feedback from commissioned industrial installations.
           </p>
         </div>
       </section>
@@ -83,7 +94,7 @@ export default function ClientsPage() {
                 Client Logo Showcase Ready for Verified Additions
               </h3>
               <p className="mt-1 max-w-xl mx-auto text-sm text-steel-600">
-                To maintain strict authenticity, no invented client names or logos are displayed. Administrators can upload verified partner logos via Admin → Company Settings.
+                To maintain strict authenticity, no invented client names or logos are displayed. Verified partner logos appear here upon client authorization.
               </p>
             </div>
           )}

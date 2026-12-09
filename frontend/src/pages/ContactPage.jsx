@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Clock, FileText, Mail, MapPin, MessageSquare, Phone, PhoneCall } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { useSEO } from '../hooks/useSEO';
-import { productApi } from '../services/api';
+import { productCmsApi } from '../services/supabaseCmsService';
 import {
   submitQuotationRequest,
   isValidEmail,
@@ -54,7 +54,7 @@ export default function ContactPage() {
   });
 
   useEffect(() => {
-    productApi
+    productCmsApi
       .list({ limit: 50 })
       .then((res) => setProducts(res.data || []))
       .catch(() => {});

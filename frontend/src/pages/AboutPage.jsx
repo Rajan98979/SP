@@ -151,7 +151,7 @@ export default function AboutPage() {
               </h2>
             </div>
             <span className="rounded-full border border-steel-300 bg-white px-3 py-1 text-xs font-semibold text-steel-600">
-              Editable via Admin Settings
+              Engineering &amp; Plant Leadership
             </span>
           </div>
 
@@ -170,7 +170,7 @@ export default function AboutPage() {
                 <p className="mt-4 text-sm text-steel-600 leading-relaxed">{member.bio}</p>
                 {member.isPlaceholder && (
                   <div className="mt-3 text-[11px] font-medium text-steel-400">
-                    Department: {member.department} • Placeholder profile editable in Admin
+                    Department: {member.department} • Sample leadership profile
                   </div>
                 )}
               </div>

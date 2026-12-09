@@ -48,7 +48,7 @@ export default function QualityPage() {
             Quality Assurance & Certifications
           </h1>
           <p className="mt-3 max-w-2xl text-steel-200 text-base">
-            Disciplined shop-floor quality verification paired with transparent documentation. Only administrator-verified certificates and awards are published below.
+            Disciplined shop-floor quality verification paired with transparent documentation. Only verified certificates and awards are published below.
           </p>
         </div>
       </section>
@@ -101,7 +101,7 @@ export default function QualityPage() {
                 Verified Certifications & Test Reports
               </h2>
               <p className="text-xs text-steel-500 mt-1">
-                Third-party accreditations and test certificates uploaded by authorized administrators.
+                Third-party accreditations and test certificates published upon official issuance.
               </p>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
@@ -145,7 +145,7 @@ export default function QualityPage() {
                 Awaiting Verified Certificate Uploads
               </h3>
               <p className="mt-1 max-w-xl mx-auto text-sm text-steel-600">
-                No fabricated or placeholder certificates are displayed. Administrators can add verified ISO, fire-test, or material certification documents from Admin → Company Settings.
+                No fabricated or placeholder certificates are displayed. Verified ISO, fire-test, and material certification documents are published upon official audit issuance.
               </p>
             </div>
           )}
@@ -171,7 +171,7 @@ export default function QualityPage() {
             </div>
           ) : (
             <p className="mt-3 text-sm text-steel-600">
-              Verified industry awards and recognitions added by administrators will appear here.
+              Verified industry awards and recognitions are published upon official conferral.
             </p>
           )}
         </div>

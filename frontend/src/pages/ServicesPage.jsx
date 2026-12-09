@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Wrench } from 'lucide-react';
-import { serviceApi } from '../services/api';
+import { serviceCmsApi } from '../services/supabaseCmsService';
 import { useSEO } from '../hooks/useSEO';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 
@@ -17,7 +17,7 @@ export default function ServicesPage() {
   });
 
   useEffect(() => {
-    serviceApi
+    serviceCmsApi
       .list()
       .then((res) => setServices(res.data || []))
       .finally(() => setLoading(false));

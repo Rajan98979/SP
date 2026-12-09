@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Edit2, Plus, Trash2, Upload, X } from 'lucide-react';
-import { categoryApi, uploadApi } from '../../services/api';
+import { categoryCmsApi, storageUploadApi } from '../../services/supabaseCmsService';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 const INITIAL = {
@@ -23,7 +23,7 @@ export default function AdminCategoriesPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await categoryApi.list(true);
+      const res = await categoryCmsApi.list(true);
       setCategories(res.data || []);
     } finally {
       setLoading(false);
@@ -38,8 +38,8 @@ export default function AdminCategoriesPage() {
     e.preventDefault();
     setError('');
     try {
-      if (editId) await categoryApi.update(editId, form);
-      else await categoryApi.create(form);
+      if (editId) await categoryCmsApi.update(editId, form);
+      else await categoryCmsApi.create(form);
       setModalOpen(false);
       await load();
     } catch (err) {
@@ -50,14 +50,19 @@ export default function AdminCategoriesPage() {
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const res = await uploadApi.uploadImage(file, 'categories');
-    setForm((prev) => ({ ...prev, image: res.data.url }));
+    setError('');
+    try {
+      const res = await storageUploadApi.uploadImage(file, 'categories');
+      setForm((prev) => ({ ...prev, image: res.data.url }));
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const handleDelete = async (cat) => {
     if (!window.confirm(`Delete category "${cat.name}"?`)) return;
     try {
-      await categoryApi.remove(cat._id);
+      await categoryCmsApi.remove(cat._id);
       await load();
     } catch (err) {
       alert(err.message);
@@ -85,6 +90,12 @@ export default function AdminCategoriesPage() {
           <Plus className="h-4 w-4" /> New Category
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {categories.map((cat) => (

@@ -15,7 +15,7 @@ import BrandLogo from '../components/BrandLogo';
 import QuoteModal from '../components/QuoteModal';
 import AnalyticsBridge from '../components/AnalyticsBridge';
 import { useSettings } from '../hooks/useSettings';
-import { productApi, promotionApi } from '../services/api';
+import { productCmsApi, promotionCmsApi } from '../services/supabaseCmsService';
 import { subscribeNewsletterSupabase } from '../services/supabaseService';
 import { buildTelLink, buildWhatsAppLink, trackAnalyticsEvent } from '../utils/whatsapp';
 
@@ -91,7 +91,7 @@ export default function PublicLayout() {
             </div>
             <Link
               to={topStrip.ctaLink || '/contact?tab=quote'}
-              onClick={() => promotionApi.trackClick(topStrip._id)}
+              onClick={() => promotionCmsApi.trackClick(topStrip._id)}
               className="font-bold underline underline-offset-4 hover:text-navy-950"
             >
               {topStrip.ctaText || 'Request Project Quote'} →
@@ -125,7 +125,7 @@ export default function PublicLayout() {
               Request Callback
             </Link>
             <a
-              href={productApi.catalogueUrl()}
+              href={productCmsApi.catalogueUrl()}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackAnalyticsEvent('download_brochure', { type: 'topbar_catalogue' })}
@@ -134,9 +134,6 @@ export default function PublicLayout() {
               <Download className="h-3.5 w-3.5 text-amberforge-400" />
               <span>Product Catalogue PDF</span>
             </a>
-            <Link to="/admin/login" className="text-steel-400 hover:text-white transition">
-              Admin Portal
-            </Link>
           </div>
         </div>
       </div>
@@ -402,7 +399,7 @@ export default function PublicLayout() {
 
               <div className="pt-2">
                 <a
-                  href={productApi.catalogueUrl()}
+                  href={productCmsApi.catalogueUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-md border border-steel-600 bg-navy-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-navy-800"
@@ -420,9 +417,6 @@ export default function PublicLayout() {
               <a href="/sitemap.xml" className="hover:text-white">
                 XML Sitemap
               </a>
-              <Link to="/admin/login" className="hover:text-white">
-                Admin Dashboard
-              </Link>
             </div>
           </div>
         </div>

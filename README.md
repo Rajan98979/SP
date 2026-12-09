@@ -4,11 +4,10 @@ A complete, responsive, SEO-ready corporate website, advertising/marketing platf
 
 ## Core Architecture & Technology Stack
 
-- **Frontend:** React 18, Vite 6, React Router DOM 6, Tailwind CSS 3, Lucide Icons, Axios
-- **Backend:** Node.js, Express.js REST API, PDFKit (dynamic technical datasheets & full product catalogue PDFs)
-- **Database:** MongoDB & Mongoose ODM (11 relational/indexed schemas)
-- **Auth & Security:** JWT + HTTP-only cookies, `bcryptjs` password hashing, `helmet`, strict CORS, `express-rate-limit`, recursive NoSQL injection scrubbing, `express-validator`, Multer MIME/extension/size validation
-- **Media & Email:** Cloudinary image/document uploads (with safe local disk `/uploads` fallback when unconfigured) & Nodemailer SMTP notifications (with safe preview transport fallback in dev)
+- **Frontend:** React 18, Vite 6, React Router DOM 6, Tailwind CSS 3, Lucide Icons, `@supabase/supabase-js`
+- **Primary Database, Auth & Storage (Supabase):** PostgreSQL with strict Row Level Security (`private.is_admin()`), Supabase Authentication for private Admin access, and Supabase Storage (`sp-media` bucket)
+- **PDF & Optional Fallback API:** Node.js, Express.js REST API, PDFKit (dynamic technical datasheets & full product catalogue PDFs)
+- **Separated Admin Portal:** Zero Admin links on the public website; supports dedicated `/admin` console and `admin.spindustries.com` subdomain deployment (`VITE_APP_MODE`)
 
 ---
 
@@ -62,19 +61,18 @@ sp-industries/
 - **Node.js** `v18+` (tested on `v24.21.0`)
 - **MongoDB** (Local Community Server on `mongodb://127.0.0.1:27017` OR a free **MongoDB Atlas** cluster URI)
 
-### 2. Configure Environment Variables
-Copy `.env.example` into `backend/.env` and adjust values:
+### 2. Configure Supabase & Environment Variables
 
-```bash
-cp .env.example backend/.env
-```
-
-Key variables in `backend/.env`:
-- `MONGODB_URI`: Your MongoDB connection string (e.g., `mongodb://127.0.0.1:27017/sp_industries` or MongoDB Atlas SRV URI)
-- `JWT_SECRET`: Strong random string (`min 64 chars`) for admin session tokens
-- `ADMIN_SEED_EMAIL` & `ADMIN_SEED_PASSWORD`: Initial admin account created automatically on first startup when `AUTO_SEED=true`
-- `CLOUDINARY_*` (optional): Leave empty locally to store uploads under `backend/uploads/`
-- `SMTP_*` (optional): Leave empty locally to preview enquiry & RFQ emails in server logs
+1. In `frontend/.env.local` (never commit secrets — only publishable keys belong in frontend env vars):
+   ```env
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+   VITE_APP_MODE=all
+   VITE_PUBLIC_SITE_URL=https://spindustries.com
+   ```
+2. Ensure SQL migrations in `supabase/migrations/` (including `supabase/migrations/2026120901_sp_industries_cms_and_clients.sql`) have been executed in your Supabase SQL Editor to provision CMS tables (`categories`, `products`, `services`, `projects`, `clients`, `testimonials`, `promotions`, `company_settings`), RLS policies, and the `sp-media` Storage bucket.
+3. Authorize admin accounts by creating users in **Supabase Authentication → Users** (with Auto Confirm enabled) and inserting their `user_id` into `public.admin_users`.
+4. Optionally copy `.env.example` into `backend/.env` for local PDF generation (`PDFKit`) and SMTP email alerts.
 
 ### 3. Install Dependencies
 From the project root:
@@ -90,10 +88,9 @@ Starting the backend automatically seeds the database on first run when `AUTO_SE
 npm run seed
 ```
 
-Default seeded Admin credentials (from `.env.example` — **change immediately after first login**):
-- **Email:** `admin@spindustries.com`
-- **Password:** `ChangeMe@SP2026!`
-- **Admin Login URL:** `http://localhost:5173/admin/login`
+Default private Admin entry (no public website links point to the Admin Console):
+- **Unified Host Admin Login URL:** `http://localhost:5173/admin/login`
+- **Dedicated Subdomain Login URL:** `https://admin.spindustries.com/login` (automatically activated when hostname starts with `admin.` or `VITE_APP_MODE=admin`)
 
 ### 5. Run Full-Stack Development Servers
 Run both Express API (`:5000`) and Vite React app (`:5173`) concurrently:
@@ -138,10 +135,20 @@ Individual test commands:
    npm start
    ```
 
-### Option B: Split Hosting (Vercel/Netlify Frontend + Render/Railway Backend)
-1. Deploy `backend/` as a Node web service (`npm start`).
-2. Set `VITE_API_BASE_URL=https://api.yourdomain.com/api` in `frontend/` and deploy `frontend/` (`npm run build`, output directory `dist`).
-3. Set `CLIENT_URL=https://www.yourdomain.com` on the backend so CORS permits credentials cleanly.
+### Option B: Separated Public Website + Admin Subdomain (Recommended Production Setup)
+
+Deploy the public website (`spindustries.com`) completely isolated from the Admin Portal (`admin.spindustries.com`):
+
+1. **Public Website Deployment (`https://spindustries.com`):**
+   - Set `VITE_APP_MODE=public`, `VITE_SUPABASE_URL=...`, `VITE_SUPABASE_PUBLISHABLE_KEY=...`
+   - Build `frontend/` (`npm --prefix frontend run build`, output `frontend/dist`)
+   - All `/admin` routes are disabled completely in this build and return the 404 page.
+2. **Private Admin Portal Deployment (`https://admin.spindustries.com`):**
+   - Set `VITE_APP_MODE=admin`, `VITE_PUBLIC_SITE_URL=https://spindustries.com`, `VITE_SUPABASE_URL=...`, `VITE_SUPABASE_PUBLISHABLE_KEY=...`
+   - Deploy `frontend/dist` to `admin.spindustries.com` (CNAME pointing to your host).
+   - Admin Login lives at `/login` and Dashboard at `/`; unauthenticated visitors are redirected automatically to `/login`.
+3. **Optional Express API (`backend/`):**
+   - Deploy `backend/` (`npm start`) for server-side PDF datasheet generation (`/api/products/:slug/brochure.pdf`, `/api/products/catalogue.pdf`) and set `VITE_API_BASE_URL=https://api.spindustries.com/api`.
 
 ---
 

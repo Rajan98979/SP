@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Award, CheckCircle2, KeyRound, Plus, Save, Trash2, Upload } from 'lucide-react';
-import { authApi, settingsApi, uploadApi } from '../../services/api';
+import { authApi } from '../../services/api';
+import {
+  clientCmsApi,
+  settingsCmsApi,
+  storageUploadApi,
+} from '../../services/supabaseCmsService';
 import { updateSupabasePassword } from '../../services/supabaseService';
 import { isSupabaseConfigured } from '../../services/supabaseClient';
 import { useSettings } from '../../hooks/useSettings';
@@ -9,6 +14,7 @@ import { LoadingSpinner } from '../../components/LoadingSpinner';
 export default function AdminSettingsPage() {
   const { refreshSiteData } = useSettings();
   const [form, setForm] = useState(null);
+  const [clients, setClients] = useState([]);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
   const [error, setError] = useState('');
@@ -33,8 +39,17 @@ export default function AdminSettingsPage() {
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '' });
   const [pwMsg, setPwMsg] = useState('');
 
+  const loadSettingsAndClients = async () => {
+    const [sRes, cRes] = await Promise.all([
+      settingsCmsApi.get(),
+      clientCmsApi.list({ all: 'true' }).catch(() => ({ data: [] })),
+    ]);
+    setForm(sRes.data);
+    setClients(cRes.data || []);
+  };
+
   useEffect(() => {
-    settingsApi.get().then((res) => setForm(res.data));
+    loadSettingsAndClients();
   }, []);
 
   const handleSave = async (e) => {
@@ -43,7 +58,7 @@ export default function AdminSettingsPage() {
     setSavedMsg('');
     setError('');
     try {
-      const res = await settingsApi.update(form);
+      const res = await settingsCmsApi.update(form);
       setForm(res.data);
       await refreshSiteData();
       setSavedMsg('Company settings & SEO configuration updated successfully.');
@@ -218,8 +233,13 @@ export default function AdminSettingsPage() {
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (file) {
-                    const res = await uploadApi.uploadDocument(file, 'brochures');
-                    setForm({ ...form, generalBrochureUrl: res.data.url });
+                    setError('');
+                    try {
+                      const res = await storageUploadApi.uploadDocument(file, 'brochures');
+                      setForm({ ...form, generalBrochureUrl: res.data.url });
+                    } catch (err) {
+                      setError(err.message);
+                    }
                   }
                 }}
               />
@@ -335,8 +355,13 @@ export default function AdminSettingsPage() {
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (file) {
-                      const res = await uploadApi.uploadDocument(file, 'certificates');
-                      setNewCert({ ...newCert, documentUrl: res.data.url });
+                      setError('');
+                      try {
+                        const res = await storageUploadApi.uploadDocument(file, 'certificates');
+                        setNewCert({ ...newCert, documentUrl: res.data.url });
+                      } catch (err) {
+                        setError(err.message);
+                      }
                     }
                   }}
                 />
@@ -417,21 +442,29 @@ export default function AdminSettingsPage() {
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (file) {
-                      const res = await uploadApi.uploadImage(file, 'clients');
-                      setNewClient({ ...newClient, logoUrl: res.data.url });
+                      setError('');
+                      try {
+                        const res = await storageUploadApi.uploadImage(file, 'clients');
+                        setNewClient({ ...newClient, logoUrl: res.data.url });
+                      } catch (err) {
+                        setError(err.message);
+                      }
                     }
                   }}
                 />
               </label>
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   if (!newClient.name.trim()) return;
-                  setForm({
-                    ...form,
-                    clientLogos: [...(form.clientLogos || []), newClient],
-                  });
-                  setNewClient({ name: '', sector: '', logoUrl: '', isVerified: true });
+                  setError('');
+                  try {
+                    await clientCmsApi.create(newClient);
+                    setNewClient({ name: '', sector: '', logoUrl: '', isVerified: true });
+                    await loadSettingsAndClients();
+                  } catch (err) {
+                    setError(err.message);
+                  }
                 }}
                 className="flex-1 rounded bg-navy-900 px-3 py-2 text-xs font-bold text-white"
               >
@@ -440,16 +473,22 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
-          {(form.clientLogos || []).map((cl, idx) => (
-            <div key={idx} className="flex items-center justify-between rounded border px-4 py-2 text-xs">
+          {clients.map((cl) => (
+            <div key={cl.id} className="flex items-center justify-between rounded border px-4 py-2 text-xs">
               <span>
                 <strong>{cl.name}</strong> ({cl.sector})
               </span>
               <button
                 type="button"
-                onClick={() =>
-                  setForm({ ...form, clientLogos: form.clientLogos.filter((_, i) => i !== idx) })
-                }
+                onClick={async () => {
+                  setError('');
+                  try {
+                    await clientCmsApi.remove(cl.id);
+                    await loadSettingsAndClients();
+                  } catch (err) {
+                    setError(err.message);
+                  }
+                }}
                 className="text-red-600"
               >
                 <Trash2 className="h-4 w-4" />

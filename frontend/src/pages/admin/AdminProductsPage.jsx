@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Edit2, Plus, Star, Trash2, Upload, X } from 'lucide-react';
-import { categoryApi, productApi, uploadApi } from '../../services/api';
+import {
+  categoryCmsApi,
+  productCmsApi,
+  storageUploadApi,
+} from '../../services/supabaseCmsService';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 const EMPTY_FORM = {
@@ -41,8 +45,8 @@ export default function AdminProductsPage() {
     setLoading(true);
     try {
       const [pRes, cRes] = await Promise.all([
-        productApi.list({ includeInactive: 'true', limit: 100 }),
-        categoryApi.list(true),
+        productCmsApi.list({ includeInactive: 'true', limit: 100 }),
+        categoryCmsApi.list(true),
       ]);
       setProducts(pRes.data || []);
       setCategories(cRes.data || []);
@@ -96,7 +100,7 @@ export default function AdminProductsPage() {
     setUploading(true);
     setError('');
     try {
-      const res = await uploadApi.uploadImage(file, 'products');
+      const res = await storageUploadApi.uploadImage(file, 'products');
       setForm((prev) => ({ ...prev, images: [...prev.images, res.data.url] }));
     } catch (err) {
       setError(err.message);
@@ -111,7 +115,7 @@ export default function AdminProductsPage() {
     setUploading(true);
     setError('');
     try {
-      const res = await uploadApi.uploadDocument(file, 'brochures');
+      const res = await storageUploadApi.uploadDocument(file, 'brochures');
       setForm((prev) => ({ ...prev, brochureUrl: res.data.url }));
     } catch (err) {
       setError(err.message);
@@ -130,8 +134,8 @@ export default function AdminProductsPage() {
         images: form.images.filter(Boolean),
         specifications: form.specifications.filter((s) => s.label && s.value),
       };
-      if (editingId) await productApi.update(editingId, payload);
-      else await productApi.create(payload);
+      if (editingId) await productCmsApi.update(editingId, payload);
+      else await productCmsApi.create(payload);
       setModalOpen(false);
       await loadData();
     } catch (err) {
@@ -143,13 +147,21 @@ export default function AdminProductsPage() {
 
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Delete product "${name}"?`)) return;
-    await productApi.remove(id);
-    await loadData();
+    try {
+      await productCmsApi.remove(id);
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const toggleFeatured = async (p) => {
-    await productApi.update(p._id, { isFeatured: !p.isFeatured });
-    await loadData();
+    try {
+      await productCmsApi.update(p._id, { isFeatured: !p.isFeatured });
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   if (loading) return <LoadingSpinner label="Loading product catalogue..." />;
@@ -171,6 +183,12 @@ export default function AdminProductsPage() {
           <Plus className="h-4 w-4" /> Add Industrial Door
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-xl border border-steel-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm">

@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { adminRoute } from '../utils/adminRouting';
 import { LoadingSpinner } from './LoadingSpinner';
 
 export default function ProtectedRoute({ children }) {
@@ -15,7 +16,7 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!admin) {
-    return <Navigate to="/admin/login" state={{ from: location }} replace />;
+    return <Navigate to={adminRoute('login')} state={{ from: location }} replace />;
   }
 
   return children;

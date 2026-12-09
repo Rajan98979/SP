@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Edit2, Eye, EyeOff, Megaphone, Plus, Trash2, Upload, X } from 'lucide-react';
-import { productApi, promotionApi, uploadApi } from '../../services/api';
+import {
+  productCmsApi,
+  promotionCmsApi,
+  storageUploadApi,
+} from '../../services/supabaseCmsService';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 const EMPTY = {
@@ -33,8 +37,8 @@ export default function AdminMarketingPage() {
     setLoading(true);
     try {
       const [prRes, prodRes] = await Promise.all([
-        promotionApi.list({ all: 'true' }),
-        productApi.list({ includeInactive: 'true', limit: 100 }),
+        promotionCmsApi.list({ all: 'true' }),
+        productCmsApi.list({ includeInactive: 'true', limit: 100 }),
       ]);
       setPromos(prRes.data || []);
       setProducts(prodRes.data || []);
@@ -72,8 +76,8 @@ export default function AdminMarketingPage() {
     e.preventDefault();
     setError('');
     try {
-      if (editId) await promotionApi.update(editId, form);
-      else await promotionApi.create(form);
+      if (editId) await promotionCmsApi.update(editId, form);
+      else await promotionCmsApi.create(form);
       setModalOpen(false);
       await load();
     } catch (err) {
@@ -82,21 +86,36 @@ export default function AdminMarketingPage() {
   };
 
   const toggleActive = async (p) => {
-    await promotionApi.update(p._id, { isActive: !p.isActive });
-    await load();
+    setError('');
+    try {
+      await promotionCmsApi.update(p._id, { isActive: !p.isActive });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const handleDelete = async (p) => {
     if (!window.confirm(`Delete campaign "${p.title}"?`)) return;
-    await promotionApi.remove(p._id);
-    await load();
+    setError('');
+    try {
+      await promotionCmsApi.remove(p._id);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const res = await uploadApi.uploadImage(file, 'promotions');
-    setForm((prev) => ({ ...prev, bannerImage: res.data.url }));
+    setError('');
+    try {
+      const res = await storageUploadApi.uploadImage(file, 'promotions');
+      setForm((prev) => ({ ...prev, bannerImage: res.data.url }));
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   if (loading) return <LoadingSpinner label="Loading marketing campaigns..." />;
@@ -124,6 +143,12 @@ export default function AdminMarketingPage() {
           <Plus className="h-4 w-4" /> Create Campaign Banner
         </button>
       </div>
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {promos.map((p) => (

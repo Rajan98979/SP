@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Download, Plus, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Building2, Download, Plus, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import {
-  projectApi,
-  serviceApi,
-  testimonialApi,
-  uploadApi,
-} from '../../services/api';
+  clientCmsApi,
+  projectCmsApi,
+  serviceCmsApi,
+  storageUploadApi,
+  testimonialCmsApi,
+} from '../../services/supabaseCmsService';
 import {
   deleteSubmissionRow,
   fetchSubmissionTable,
@@ -16,9 +17,11 @@ export default function AdminContentPage() {
   const [tab, setTab] = useState('services');
   const [services, setServices] = useState([]);
   const [projects, setProjects] = useState([]);
+  const [clients, setClients] = useState([]);
   const [testimonials, setTestimonials] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [actionError, setActionError] = useState('');
 
   const [newProj, setNewProj] = useState({
     title: '',
@@ -27,6 +30,15 @@ export default function AdminContentPage() {
     scopeSummary: '',
     images: ['/images/project-facility-corridor.png'],
     isDemonstration: false,
+  });
+
+  const [newClient, setNewClient] = useState({
+    name: '',
+    sector: 'Manufacturing',
+    logoUrl: '',
+    websiteUrl: '',
+    projectSummary: '',
+    isVerified: true,
   });
 
   const [newTest, setNewTest] = useState({
@@ -49,14 +61,16 @@ export default function AdminContentPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [sRes, pRes, tRes, nRows] = await Promise.all([
-        serviceApi.list(true).catch(() => ({ data: [] })),
-        projectApi.list({ all: 'true' }).catch(() => ({ data: [] })),
-        testimonialApi.list({ all: 'true' }).catch(() => ({ data: [] })),
+      const [sRes, pRes, cRes, tRes, nRows] = await Promise.all([
+        serviceCmsApi.list(true).catch(() => ({ data: [] })),
+        projectCmsApi.list({ all: 'true' }).catch(() => ({ data: [] })),
+        clientCmsApi.list({ all: 'true' }).catch(() => ({ data: [] })),
+        testimonialCmsApi.list({ all: 'true' }).catch(() => ({ data: [] })),
         fetchSubmissionTable('newsletter_subscribers').catch(() => []),
       ]);
       setServices(sRes.data || []);
       setProjects(pRes.data || []);
+      setClients(cRes.data || []);
       setTestimonials(tRes.data || []);
       setSubscribers(nRows || []);
     } finally {
@@ -90,10 +104,10 @@ export default function AdminContentPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl font-extrabold text-navy-900">
-            Services, Projects, Testimonials & Subscribers
+            Services, Projects, Clients, Testimonials & Subscribers
           </h2>
           <p className="text-sm text-steel-600">
-            Manage authentic verified projects, client reviews, engineering services, and newsletter audience.
+            Manage authentic verified projects, verified client partners, customer reviews, engineering services, and newsletter audience in Supabase.
           </p>
         </div>
 
@@ -101,13 +115,17 @@ export default function AdminContentPage() {
           {[
             ['services', `Services (${services.length})`],
             ['projects', `Projects (${projects.length})`],
+            ['clients', `Clients (${clients.length})`],
             ['testimonials', `Testimonials (${testimonials.length})`],
             ['subscribers', `Subscribers (${subscribers.length})`],
           ].map(([key, label]) => (
             <button
               key={key}
               type="button"
-              onClick={() => setTab(key)}
+              onClick={() => {
+                setActionError('');
+                setTab(key);
+              }}
               className={`rounded-md px-3.5 py-2 text-xs font-bold uppercase ${
                 tab === key ? 'bg-navy-900 text-white' : 'bg-white border border-steel-300 text-steel-700'
               }`}
@@ -118,15 +136,26 @@ export default function AdminContentPage() {
         </div>
       </div>
 
+      {actionError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {actionError}
+        </div>
+      )}
+
       {/* SERVICES TAB */}
       {tab === 'services' && (
         <div className="space-y-6">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await serviceApi.create(newSrv);
-              setNewSrv({ title: '', shortDescription: '', description: '' });
-              loadAll();
+              setActionError('');
+              try {
+                await serviceCmsApi.create(newSrv);
+                setNewSrv({ title: '', shortDescription: '', description: '' });
+                loadAll();
+              } catch (err) {
+                setActionError(err.message);
+              }
             }}
             className="rounded-xl border border-steel-200 bg-white p-5 space-y-3"
           >
@@ -173,8 +202,13 @@ export default function AdminContentPage() {
                   type="button"
                   onClick={async () => {
                     if (window.confirm(`Delete service "${s.title}"?`)) {
-                      await serviceApi.remove(s._id);
-                      loadAll();
+                      setActionError('');
+                      try {
+                        await serviceCmsApi.remove(s._id);
+                        loadAll();
+                      } catch (err) {
+                        setActionError(err.message);
+                      }
                     }
                   }}
                   className="self-start rounded border border-red-200 p-1.5 text-red-600"
@@ -193,16 +227,21 @@ export default function AdminContentPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await projectApi.create(newProj);
-              setNewProj({
-                title: '',
-                sector: 'Manufacturing',
-                location: '',
-                scopeSummary: '',
-                images: ['/images/project-facility-corridor.png'],
-                isDemonstration: false,
-              });
-              loadAll();
+              setActionError('');
+              try {
+                await projectCmsApi.create(newProj);
+                setNewProj({
+                  title: '',
+                  sector: 'Manufacturing',
+                  location: '',
+                  scopeSummary: '',
+                  images: ['/images/project-facility-corridor.png'],
+                  isDemonstration: false,
+                });
+                loadAll();
+              } catch (err) {
+                setActionError(err.message);
+              }
             }}
             className="rounded-xl border border-steel-200 bg-white p-5 space-y-3"
           >
@@ -251,8 +290,13 @@ export default function AdminContentPage() {
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (file) {
-                      const res = await uploadApi.uploadImage(file, 'projects');
-                      setNewProj({ ...newProj, images: [res.data.url] });
+                      setActionError('');
+                      try {
+                        const res = await storageUploadApi.uploadImage(file, 'projects');
+                        setNewProj({ ...newProj, images: [res.data.url] });
+                      } catch (err) {
+                        setActionError(err.message);
+                      }
                     }
                   }}
                 />
@@ -291,8 +335,13 @@ export default function AdminContentPage() {
                   type="button"
                   onClick={async () => {
                     if (window.confirm(`Delete project "${p.title}"?`)) {
-                      await projectApi.remove(p._id);
-                      loadAll();
+                      setActionError('');
+                      try {
+                        await projectCmsApi.remove(p._id);
+                        loadAll();
+                      } catch (err) {
+                        setActionError(err.message);
+                      }
                     }
                   }}
                   className="self-start rounded border border-red-200 p-1.5 text-red-600"
@@ -305,24 +354,172 @@ export default function AdminContentPage() {
         </div>
       )}
 
+      {/* CLIENTS TAB */}
+      {tab === 'clients' && (
+        <div className="space-y-6">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setActionError('');
+              try {
+                await clientCmsApi.create(newClient);
+                setNewClient({
+                  name: '',
+                  sector: 'Manufacturing',
+                  logoUrl: '',
+                  websiteUrl: '',
+                  projectSummary: '',
+                  isVerified: true,
+                });
+                loadAll();
+              } catch (err) {
+                setActionError(err.message);
+              }
+            }}
+            className="rounded-xl border border-steel-200 bg-white p-5 space-y-3"
+          >
+            <h3 className="font-display text-base font-bold text-navy-900">
+              Add Verified Industrial Client Partner
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                type="text"
+                required
+                placeholder="Client Organization Name"
+                value={newClient.name}
+                onChange={(e) => setNewClient({ ...newClient, name: e.target.value })}
+                className="rounded border border-steel-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Industry Sector"
+                value={newClient.sector}
+                onChange={(e) => setNewClient({ ...newClient, sector: e.target.value })}
+                className="rounded border border-steel-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="url"
+                placeholder="Website URL (optional)"
+                value={newClient.websiteUrl}
+                onChange={(e) => setNewClient({ ...newClient, websiteUrl: e.target.value })}
+                className="rounded border border-steel-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <input
+              type="text"
+              placeholder="Project / Doors Delivered Summary (optional)"
+              value={newClient.projectSummary}
+              onChange={(e) => setNewClient({ ...newClient, projectSummary: e.target.value })}
+              className="w-full rounded border border-steel-300 px-3 py-2 text-sm"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-bold">
+                  <Upload className="h-3.5 w-3.5" /> Upload Client Logo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setActionError('');
+                        try {
+                          const res = await storageUploadApi.uploadImage(file, 'clients');
+                          setNewClient({ ...newClient, logoUrl: res.data.url });
+                        } catch (err) {
+                          setActionError(err.message);
+                        }
+                      }
+                    }}
+                  />
+                </label>
+                {newClient.logoUrl && (
+                  <img src={newClient.logoUrl} alt="Logo preview" className="h-8 w-auto rounded border object-contain" />
+                )}
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-bold">
+                <input
+                  type="checkbox"
+                  checked={newClient.isVerified}
+                  onChange={(e) => setNewClient({ ...newClient, isVerified: e.target.checked })}
+                />
+                Verified Authentic Client
+              </label>
+
+              <button type="submit" className="inline-flex items-center gap-1.5 rounded bg-navy-900 px-4 py-2 text-xs font-bold text-white">
+                <Plus className="h-3.5 w-3.5" /> Save Client
+              </button>
+            </div>
+          </form>
+
+          {clients.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-steel-300 bg-white p-8 text-center text-sm text-steel-500">
+              <Building2 className="mx-auto h-8 w-8 text-steel-400 mb-2" />
+              No verified client organizations added yet. Add verified partners above to display them on the Clients page.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {clients.map((cl) => (
+                <div key={cl.id} className="rounded-xl border border-steel-200 bg-white p-5 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    {cl.logoUrl && (
+                      <img src={cl.logoUrl} alt={cl.name} className="h-10 w-auto object-contain mb-2" />
+                    )}
+                    <div className="font-display text-base font-bold text-navy-900 truncate">{cl.name}</div>
+                    <div className="text-xs text-steel-500">{cl.sector}</div>
+                    {cl.projectSummary && (
+                      <p className="mt-1 text-xs text-steel-600 line-clamp-2">{cl.projectSummary}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (window.confirm(`Remove client "${cl.name}"?`)) {
+                        setActionError('');
+                        try {
+                          await clientCmsApi.remove(cl.id);
+                          loadAll();
+                        } catch (err) {
+                          setActionError(err.message);
+                        }
+                      }
+                    }}
+                    className="shrink-0 rounded border border-red-200 p-1.5 text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* TESTIMONIALS TAB */}
       {tab === 'testimonials' && (
         <div className="space-y-6">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await testimonialApi.create(newTest);
-              setNewTest({
-                authorName: '',
-                role: '',
-                companyLabel: '',
-                sector: 'Manufacturing',
-                rating: 5,
-                quote: '',
-                isVerified: true,
-                isSampleTemplate: false,
-              });
-              loadAll();
+              setActionError('');
+              try {
+                await testimonialCmsApi.create(newTest);
+                setNewTest({
+                  authorName: '',
+                  role: '',
+                  companyLabel: '',
+                  sector: 'Manufacturing',
+                  rating: 5,
+                  quote: '',
+                  isVerified: true,
+                  isSampleTemplate: false,
+                });
+                loadAll();
+              } catch (err) {
+                setActionError(err.message);
+              }
             }}
             className="rounded-xl border border-steel-200 bg-white p-5 space-y-3"
           >
@@ -397,8 +594,13 @@ export default function AdminContentPage() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await testimonialApi.remove(t._id);
-                    loadAll();
+                    setActionError('');
+                    try {
+                      await testimonialCmsApi.remove(t._id);
+                      loadAll();
+                    } catch (err) {
+                      setActionError(err.message);
+                    }
                   }}
                   className="self-start rounded border border-red-200 p-1.5 text-red-600"
                 >

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Maximize2, ShieldCheck } from 'lucide-react';
-import { projectApi } from '../services/api';
+import { projectCmsApi } from '../services/supabaseCmsService';
 import { useSEO } from '../hooks/useSEO';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import ImageLightbox from '../components/ImageLightbox';
@@ -29,7 +29,7 @@ export default function ProjectsPage() {
 
   useEffect(() => {
     setLoading(true);
-    projectApi
+    projectCmsApi
       .list(filterType === 'all' ? {} : { type: filterType })
       .then((res) => setProjects(res.data || []))
       .finally(() => setLoading(false));
@@ -94,7 +94,7 @@ export default function ProjectsPage() {
                 No Verified Completed Projects Published Yet
               </h3>
               <p className="mt-1.5 max-w-xl mx-auto text-sm text-steel-600">
-                SP INDUSTRIES strictly displays only genuine client-approved completed projects under this filter. Administrators can publish verified case studies from the Admin Content Manager.
+                SP INDUSTRIES strictly displays only genuine client-approved completed projects under this filter. Completed client case studies are published upon commissioning sign-off and partner approval.
               </p>
               <button
                 type="button"

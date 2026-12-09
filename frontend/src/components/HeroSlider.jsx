@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, FileText, PhoneCall, ShieldCheck } from 'lucide-react';
-import { promotionApi } from '../services/api';
+import { promotionCmsApi } from '../services/supabaseCmsService';
 
 const FALLBACK_SLIDES = [
   {
@@ -57,7 +57,7 @@ export default function HeroSlider({ heroSlides = [], onOpenQuote }) {
 
   const handleSlideClick = (slide) => {
     if (slide._id && !String(slide._id).startsWith('default-')) {
-      promotionApi.trackClick(slide._id);
+      promotionCmsApi.trackClick(slide._id);
     }
   };
 

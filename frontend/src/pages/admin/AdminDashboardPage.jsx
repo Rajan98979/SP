@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   BellRing,
+  Building2,
   FileSpreadsheet,
+  FolderKanban,
   MailCheck,
   MessageSquareText,
   PhoneCall,
@@ -10,27 +13,33 @@ import {
   Users,
 } from 'lucide-react';
 import { fetchSupabaseAdminDashboard } from '../../services/supabaseService';
-import { productApi, promotionApi } from '../../services/api';
+import { fetchCmsCounts } from '../../services/supabaseCmsService';
+import { adminRoute } from '../../utils/adminRouting';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 export default function AdminDashboardPage() {
   const [sbData, setSbData] = useState(null);
-  const [catalogStats, setCatalogStats] = useState({ products: 0, promotions: 0 });
+  const [catalogStats, setCatalogStats] = useState({
+    products: 0,
+    categories: 0,
+    promotions: 0,
+    projects: 0,
+    clients: 0,
+    schemaPending: false,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     Promise.all([
       fetchSupabaseAdminDashboard(),
-      productApi.list({ limit: 1 }).catch(() => null),
-      promotionApi.list().catch(() => null),
+      fetchCmsCounts().catch(() => null),
     ])
-      .then(([supa, prodRes, promoRes]) => {
+      .then(([supa, counts]) => {
         setSbData(supa);
-        setCatalogStats({
-          products: prodRes?.pagination?.total ?? prodRes?.data?.length ?? 0,
-          promotions: promoRes?.data?.length ?? 0,
-        });
+        if (counts) {
+          setCatalogStats(counts);
+        }
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
@@ -77,24 +86,64 @@ export default function AdminDashboardPage() {
     },
   ];
 
+  const cmsCards = [
+    {
+      label: 'Products & Categories',
+      value: catalogStats.products,
+      sub: `${catalogStats.categories} door categories`,
+      to: adminRoute('products'),
+      icon: Plus,
+    },
+    {
+      label: 'Projects & Showcases',
+      value: catalogStats.projects,
+      sub: 'Manage gallery & completed jobs',
+      to: adminRoute('content'),
+      icon: FolderKanban,
+    },
+    {
+      label: 'Verified Clients',
+      value: catalogStats.clients,
+      sub: 'Partner organizations in Supabase',
+      to: adminRoute('content'),
+      icon: Building2,
+    },
+  ];
+
   return (
     <div className="space-y-8">
+      {catalogStats.schemaPending && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+          <div>
+            <p className="font-bold">Supabase CMS Migration Pending</p>
+            <p className="mt-0.5 text-xs text-amber-800">
+              Your enquiries, quotations, callbacks, and admin authentication are live in Supabase, while CMS tables (products, categories, projects, clients, services, testimonials, promotions, settings) need one-time execution of{' '}
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
+                supabase/migrations/2026120901_sp_industries_cms_and_clients.sql
+              </code>{' '}
+              in your Supabase SQL Editor.
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl font-extrabold text-navy-900">Executive Overview</h2>
           <p className="text-sm text-steel-600">
-            Live enquiry, quotation, callback, and subscriber telemetry synced with Supabase.
+            Live enquiry, quotation, callback, client, product, and CMS telemetry synced with Supabase.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Link
-            to="/admin/enquiries"
+            to={adminRoute('enquiries')}
             className="inline-flex items-center gap-1.5 rounded-md bg-navy-900 px-4 py-2 text-xs font-bold text-white hover:bg-navy-800"
           >
             <MessageSquareText className="h-4 w-4" /> Manage Enquiries
           </Link>
           <Link
-            to="/admin/products"
+            to={adminRoute('products')}
             className="inline-flex items-center gap-1.5 rounded-md bg-amberforge-500 px-4 py-2 text-xs font-bold text-white hover:bg-amberforge-600"
           >
             <Plus className="h-4 w-4" /> Manage Doors
@@ -127,6 +176,33 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
+      {/* Supabase CMS Snapshot */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        {cmsCards.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.label}
+              to={item.to}
+              className="rounded-xl border border-steel-200 bg-white p-5 shadow-sm hover:border-navy-700 transition flex items-center justify-between gap-4"
+            >
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-steel-500">
+                  {item.label}
+                </span>
+                <div className="mt-1 font-display text-2xl font-extrabold text-navy-900">
+                  {item.value}
+                </div>
+                <div className="text-xs text-steel-500">{item.sub}</div>
+              </div>
+              <div className="rounded-lg bg-steel-100 p-2.5 text-navy-900">
+                <Icon className="h-5 w-5" />
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
       {/* Recent Enquiries, Quotations & Callbacks */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="rounded-xl border border-steel-200 bg-white shadow-sm overflow-hidden">
@@ -135,7 +211,7 @@ export default function AdminDashboardPage() {
               <MessageSquareText className="h-4 w-4 text-amberforge-600" />
               Recent Enquiries
             </div>
-            <Link to="/admin/enquiries" className="text-xs font-bold text-navy-700 hover:underline">
+            <Link to={adminRoute('enquiries')} className="text-xs font-bold text-navy-700 hover:underline">
               All →
             </Link>
           </div>
@@ -169,7 +245,7 @@ export default function AdminDashboardPage() {
               <MailCheck className="h-4 w-4 text-amberforge-600" />
               Recent Quotations (RFQ)
             </div>
-            <Link to="/admin/enquiries?tab=quotes" className="text-xs font-bold text-navy-700 hover:underline">
+            <Link to={adminRoute('enquiries?tab=quotes')} className="text-xs font-bold text-navy-700 hover:underline">
               All →
             </Link>
           </div>
@@ -207,7 +283,7 @@ export default function AdminDashboardPage() {
               <PhoneCall className="h-4 w-4 text-amberforge-600" />
               Recent Callbacks
             </div>
-            <Link to="/admin/enquiries?tab=callbacks" className="text-xs font-bold text-navy-700 hover:underline">
+            <Link to={adminRoute('enquiries?tab=callbacks')} className="text-xs font-bold text-navy-700 hover:underline">
               All →
             </Link>
           </div>

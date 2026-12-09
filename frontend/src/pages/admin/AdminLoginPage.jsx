@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import BrandLogo from '../../components/BrandLogo';
 import { useAuth } from '../../hooks/useAuth';
 import { useSEO } from '../../hooks/useSEO';
+import { adminRoute, getPublicSiteUrl } from '../../utils/adminRouting';
 
 export default function AdminLoginPage() {
   const { login, admin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/admin';
+  const requestedFrom = location.state?.from?.pathname;
+  const from = requestedFrom && requestedFrom !== adminRoute('login') ? requestedFrom : adminRoute();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +35,14 @@ export default function AdminLoginPage() {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.message);
+      const msg = err.message || 'Authentication failed.';
+      if (msg.toLowerCase().includes('invalid login credentials')) {
+        setError(
+          'Invalid login credentials. Ensure this email & password exist in your Supabase project (Authentication → Users with Auto Confirm enabled) and that its user_id is authorized in public.admin_users.'
+        );
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -43,9 +52,9 @@ export default function AdminLoginPage() {
     <div className="min-h-screen bg-navy-950 bg-navy-grid flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <Link to="/" className="inline-block">
+          <a href={getPublicSiteUrl()} className="inline-block">
             <BrandLogo variant="light" size="lg" />
-          </Link>
+          </a>
         </div>
 
         <div className="rounded-2xl border border-navy-800 bg-white p-7 sm:p-8 shadow-2xl">
@@ -105,12 +114,12 @@ export default function AdminLoginPage() {
           </form>
 
           <div className="mt-6 border-t border-steel-100 pt-4 text-center">
-            <Link
-              to="/"
+            <a
+              href={getPublicSiteUrl()}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-steel-600 hover:text-navy-900"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Return to Public Website
-            </Link>
+            </a>
           </div>
         </div>
       </div>

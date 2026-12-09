@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { settingsApi, categoryApi, promotionApi } from '../services/api';
+import { settingsCmsApi, categoryCmsApi, promotionCmsApi } from '../services/supabaseCmsService';
 
 const DEFAULT_SETTINGS = {
   companyName: 'SP INDUSTRIES',
@@ -38,9 +38,9 @@ export function SettingsProvider({ children }) {
   const refreshSiteData = useCallback(async () => {
     try {
       const [settingsRes, categoriesRes, promosRes] = await Promise.all([
-        settingsApi.get().catch(() => ({ data: DEFAULT_SETTINGS })),
-        categoryApi.list().catch(() => ({ data: [] })),
-        promotionApi.list().catch(() => ({ data: [] })),
+        settingsCmsApi.get().catch(() => ({ data: DEFAULT_SETTINGS })),
+        categoryCmsApi.list().catch(() => ({ data: [] })),
+        promotionCmsApi.list().catch(() => ({ data: [] })),
       ]);
       if (settingsRes?.data) setSettings({ ...DEFAULT_SETTINGS, ...settingsRes.data });
       if (categoriesRes?.data) setCategories(categoriesRes.data);

@@ -5,7 +5,7 @@ import ProductCard from '../components/ProductCard';
 import { SkeletonCard } from '../components/LoadingSpinner';
 import { useSettings } from '../hooks/useSettings';
 import { useSEO } from '../hooks/useSEO';
-import { productApi } from '../services/api';
+import { productCmsApi } from '../services/supabaseCmsService';
 import { trackAnalyticsEvent } from '../utils/whatsapp';
 
 export default function ProductsPage() {
@@ -40,7 +40,7 @@ export default function ProductsPage() {
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await productApi.list({
+        const res = await productCmsApi.list({
           category: selectedCategory,
           search: searchQuery,
           fireRated: fireRatedOnly ? 'true' : undefined,
@@ -83,7 +83,7 @@ export default function ProductsPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             <a
-              href={productApi.catalogueUrl()}
+              href={productCmsApi.catalogueUrl()}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackAnalyticsEvent('download_brochure', { type: 'products_page_pdf' })}

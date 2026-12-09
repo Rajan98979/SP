@@ -17,7 +17,7 @@ export default function TestimonialSlider({ testimonials = [] }) {
           Verified Client Reviews & Feedback Portal
         </p>
         <p className="mt-1 text-sm text-steel-600">
-          Verified client testimonials are published directly by SP INDUSTRIES administrators upon project completion.
+          Verified client testimonials are published upon project completion and partner approval.
         </p>
       </div>
     );
@@ -43,7 +43,7 @@ export default function TestimonialSlider({ testimonials = [] }) {
           </span>
         ) : (
           <span className="rounded-full bg-steel-100 border border-steel-300 px-3 py-1 text-xs font-semibold text-steel-600">
-            Editable Placeholder Slot (Sample Format)
+            Sample Format (Awaiting Verified Feedback)
           </span>
         )}
       </div>

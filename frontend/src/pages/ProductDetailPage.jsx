@@ -10,7 +10,7 @@ import {
   MessageSquare,
   Share2,
 } from 'lucide-react';
-import { productApi } from '../services/api';
+import { productCmsApi } from '../services/supabaseCmsService';
 import { useSettings } from '../hooks/useSettings';
 import { useSEO } from '../hooks/useSEO';
 import { buildWhatsAppLink, trackAnalyticsEvent } from '../utils/whatsapp';
@@ -39,7 +39,7 @@ export default function ProductDetailPage() {
       setError('');
       setActiveImage(0);
       try {
-        const res = await productApi.get(slug);
+        const res = await productCmsApi.get(slug);
         if (!mounted) return;
         setProduct(res.data);
         setRelated(res.related || []);
@@ -259,7 +259,7 @@ export default function ProductDetailPage() {
               </a>
 
               <a
-                href={productApi.brochureUrl(product.slug)}
+                href={product.brochureUrl || productCmsApi.brochureUrl(product.slug)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackAnalyticsEvent('download_brochure', { product: product.slug })}

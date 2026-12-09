@@ -689,13 +689,13 @@ const PROJECTS_SEED = [
 
 const TESTIMONIALS_SEED = [
   {
-    authorName: 'Plant Engineering Lead (Editable Sample Slot)',
+    authorName: 'Plant Engineering Lead (Sample Slot)',
     role: 'Maintenance & Facilities Head — Sample Placeholder',
-    companyLabel: 'Industrial Manufacturing Facility [Editable in Admin]',
+    companyLabel: 'Industrial Manufacturing Facility',
     sector: 'Manufacturing',
     rating: 5,
     quote:
-      'Illustrative testimonial placeholder: Administrators can replace this sample slot with verified client feedback after project handover and client authorization.',
+      'Illustrative testimonial placeholder: Verified client feedback is published upon project handover and client authorization.',
     isVerified: false,
     isSampleTemplate: true,
     isFeatured: true,
@@ -703,13 +703,13 @@ const TESTIMONIALS_SEED = [
     displayOrder: 1,
   },
   {
-    authorName: 'Project Consultant (Editable Sample Slot)',
+    authorName: 'Project Consultant (Sample Slot)',
     role: 'Cleanroom MEP Coordinator — Sample Placeholder',
-    companyLabel: 'Pharmaceutical Facility Project [Editable in Admin]',
+    companyLabel: 'Pharmaceutical Facility Project',
     sector: 'Pharmaceutical',
     rating: 5,
     quote:
-      'Illustrative testimonial placeholder: Use the Admin Content Manager to publish genuine client reviews and mark them as Verified Client Feedback.',
+      'Illustrative testimonial placeholder: Genuine authorized client reviews appear here once verified.',
     isVerified: false,
     isSampleTemplate: true,
     isFeatured: true,

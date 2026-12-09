@@ -4,7 +4,7 @@
   "private": true,
   "description": "SP INDUSTRIES - Heavy Doors Manufacturing & Industrial Solutions Full-Stack Platform",
   "scripts": {
-    "install:all": "npm --prefix backend install --no-audit --no-fund && npm --prefix frontend install --no-audit --no-fund",
+    "install:all": "npm --prefix backend install --include=dev --no-audit --no-fund && npm --prefix frontend install --include=dev --no-audit --no-fund",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev": "concurrently -n API,WEB -c blue,cyan \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",

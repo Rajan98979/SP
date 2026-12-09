@@ -589,8 +589,39 @@ export const productCmsApi = {
     return { success: true };
   },
 
-  brochureUrl: (slug) => productApi.brochureUrl(slug),
-  catalogueUrl: () => productApi.catalogueUrl(),
+  brochureUrl: (slug) => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
+    const isRemoteApi = /^https?:\/\//i.test(apiBase);
+    const isLocalHost =
+      typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    if (isRemoteApi || isLocalHost) {
+      return productApi.brochureUrl(slug);
+    }
+    const seededSlugs = new Set([
+      'sp-hd900-heavy-duty-reinforced-double-door',
+      'sp-st450-flush-industrial-steel-doorset',
+      'sp-fr120-fire-rated-emergency-exit-door',
+      'sp-cr300-modular-cleanroom-steel-door',
+      'sp-ac48-acoustic-soundproof-steel-door',
+      'sp-sl800-horizontal-sliding-industrial-door',
+      'sp-at600-automated-industrial-door',
+      'sp-cs950-custom-oversized-heavy-steel-door',
+      'sp-sc700-high-security-industrial-steel-door',
+      'sp-sp900-hermetic-special-purpose-door',
+    ]);
+    return seededSlugs.has(slug)
+      ? `/brochures/${slug}-datasheet.pdf`
+      : '/brochures/sp-industries-catalogue.pdf';
+  },
+  catalogueUrl: () => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
+    const isRemoteApi = /^https?:\/\//i.test(apiBase);
+    const isLocalHost =
+      typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    return isRemoteApi || isLocalHost
+      ? productApi.catalogueUrl()
+      : '/brochures/sp-industries-catalogue.pdf';
+  },
 };
 
 // ============================================================================

@@ -400,9 +400,26 @@ export async function signOutSupabaseAdmin() {
 
 export async function updateSupabasePassword(newPassword) {
   ensureClientReady();
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  const { data, error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw new Error(error.message);
-  return { message: 'Password updated successfully.' };
+  return { message: 'Password updated successfully.', user: data?.user || null };
+}
+
+export async function sendSupabasePasswordReset(email, redirectTo) {
+  ensureClientReady();
+  const cleanEmail = sanitizeText(email, 254).toLowerCase();
+  if (!isValidEmail(cleanEmail)) {
+    throw new Error('Please enter a valid admin email address first.');
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    redirectTo,
+  });
+  if (error) {
+    throw new Error(error.message || 'Unable to send password reset email.');
+  }
+  return {
+    message: `If ${cleanEmail} exists in Supabase Authentication, a password recovery email has been sent.`,
+  };
 }
 
 export async function fetchSupabaseAdminDashboard() {

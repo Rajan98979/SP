@@ -5,6 +5,7 @@ import {
   getAuthorizedAdminProfile,
   signInSupabaseAdmin,
   signOutSupabaseAdmin,
+  updateSupabasePassword,
 } from '../services/supabaseService';
 
 const AuthContext = createContext(null);
@@ -12,6 +13,13 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [admin, setAdmin] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [recoveryMode, setRecoveryMode] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.location.hash.includes('type=recovery') ||
+        new URLSearchParams(window.location.search).get('type') === 'recovery' ||
+        new URLSearchParams(window.location.search).get('recovery') === '1')
+  );
 
   const checkSession = useCallback(async () => {
     setLoading(true);
@@ -21,10 +29,13 @@ export function AuthProvider({ children }) {
           data: { session },
         } = await supabase.auth.getSession();
 
-        if (session?.user) {
+        if (session?.user && !recoveryMode) {
           const profile = await getAuthorizedAdminProfile(session.user);
           setAdmin(profile);
           return;
+        }
+        if (!session?.user && recoveryMode) {
+          setRecoveryMode(false);
         }
         setAdmin(null);
         return;
@@ -41,7 +52,7 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [recoveryMode]);
 
   useEffect(() => {
     checkSession();
@@ -49,8 +60,14 @@ export function AuthProvider({ children }) {
     if (!isSupabaseConfigured || !supabase) return undefined;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true);
+        setAdmin(null);
+        return;
+      }
       if (session?.user) {
+        if (recoveryMode) return;
         getAuthorizedAdminProfile(session.user).then(setAdmin).catch(() => setAdmin(null));
       } else {
         setAdmin(null);
@@ -58,9 +75,10 @@ export function AuthProvider({ children }) {
     });
 
     return () => subscription?.unsubscribe();
-  }, [checkSession]);
+  }, [checkSession, recoveryMode]);
 
   const login = async (email, password) => {
+    setRecoveryMode(false);
     if (isSupabaseConfigured && supabase) {
       const profile = await signInSupabaseAdmin(email, password);
       setAdmin(profile);
@@ -84,7 +102,25 @@ export function AuthProvider({ children }) {
     return res.admin;
   };
 
+  const completePasswordRecovery = async (newPassword) => {
+    const res = await updateSupabasePassword(newPassword);
+    setRecoveryMode(false);
+    if (res?.user) {
+      const profile = await getAuthorizedAdminProfile(res.user);
+      if (!profile) {
+        await signOutSupabaseAdmin();
+        throw new Error(
+          'Password updated, but this user is not authorized in public.admin_users.'
+        );
+      }
+      setAdmin(profile);
+      return profile;
+    }
+    return null;
+  };
+
   const logout = async () => {
+    setRecoveryMode(false);
     await signOutSupabaseAdmin().catch(() => {});
     await authApi.logout().catch(() => {});
     localStorage.removeItem('sp_admin_jwt');
@@ -92,7 +128,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ admin, loading, login, logout, checkSession }}>
+    <AuthContext.Provider
+      value={{ admin, loading, recoveryMode, login, logout, checkSession, completePasswordRecovery }}
+    >
       {children}
     </AuthContext.Provider>
   );
